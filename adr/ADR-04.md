@@ -1,38 +1,41 @@
-# ADR-04 - B1 - Representación y espacios de color
+# ADR-04 · B1 · Espacio de color
 
 **Responsable:** Fernando Sánchez
-
-**Estado:** PRELIMINAR (18 pares: {'banano': 7, 'mango': 7, 'manzana': 4}; 6 fotos oscuras).
+**Estado:** aceptada
 
 ## Contexto
 
-Comparar separación de fruta y fondo al tamaño seleccionado.
+En gris, Otsu confunde la fruta con la madera y las etiquetas de la percha (Dice 0,41). Hay que elegir el canal en el que la fruta y el fondo tengan valores más distintos.
 
 ## Opciones
 
-Gris, H, S, a* y b* con Otsu directo. RGB se mide como complemento de la rúbrica, fuera de la selección principal. Los histogramas normalizados usan las máscaras solo como referencia descriptiva.
+| Opción | Decisión | Por qué |
+|---|---|---|
+| Gris | Rechazada | La fruta y la madera tienen el mismo brillo |
+| H (HSV) | Rechazada | El rojo y el amarillo están juntos al inicio del círculo de tono y el fondo también cae ahí |
+| S (HSV) | Rechazada | Separa bien la fruta del piso gris, pero no de la madera ni de los empaques de colores |
+| a\* (Lab) | Rechazada | Eje verde-rojo: solo la manzana roja se aleja del fondo |
+| b\* (Lab) | Aprobada | Eje azul-amarillo: mango, banano y manzana son amarillos o rojizos y el fondo es neutro o azul |
 
 ## Evidencia
 
-| Opción | n | Dice | ms/foto | SSIM |
-| --- | ---: | ---: | ---: | ---: |
-| gris | 18 | 0.4478 | 14.5337 | - |
-| H | 18 | 0.0183 | 15.6441 | - |
-| S | 18 | 0.5630 | 15.0441 | - |
-| a* | 18 | 0.4125 | 16.8135 | - |
-| b* | 18 | 0.6381 | 17.8570 | - |
-| R | 18 | 0.5070 | 15.1880 | - |
-| G | 18 | 0.4303 | 16.5682 | - |
-| B | 18 | 0.1569 | 14.9668 | - |
+`notebooks/b1_preprocesamiento.ipynb` · `resultados/b1_color.csv` · `figuras/b1/02_canales.png` · `figuras/b1/03_otsu.png` · `figuras/b1/04_histogramas.png`
 
-[Figura](../figuras/b1/04_histogramas.png) y [cuaderno](../notebooks/b1_preprocesamiento.ipynb).
+18 fotos con máscara, a 512 px. Solape = parte común de los histogramas de fruta y fondo (0 = separados por completo).
 
-## Decisión y justificación
+| Canal | Dice | Solape |
+|---|---:|---:|
+| Gris | 0,406 | 0,65 |
+| H | 0,181 | 0,52 |
+| S | 0,551 | 0,44 |
+| a\* | 0,426 | 0,70 |
+| **b\*** | **0,637** | **0,33** |
 
-**b***. La selección usa el máximo Dice como referencia; si la diferencia es menor a 0,02, se prefiere la alternativa más rápida en la matriz principal. El tiempo excluye carga, visualización y cálculo de métricas. No se invierte Otsu usando la máscara real.
+## Decisión
 
-b* obtuvo 0,6381 frente a 0,5630 de S, el siguiente canal de la matriz principal. El mejor complemento RGB fue R (0,5070). El resultado favorece b* para separar fruta y fondo en este conjunto bajo la polaridad fija, no como regla universal.
+Canal **b\*** de Lab: mayor Dice (0,086 sobre S, mucho más que el margen de 0,02) y menor solape.
 
 ## Consecuencias
 
-Fijar este canal y THRESH_BINARY en ADR-05. La muestra actual no es una prueba independiente y puede tener cobertura desigual de anotación. Reejecutar B1 y actualizar la decisión al contar con 8 pares válidos por clase.
+- `CANAL = 'b'` en `src/utils.py`.
+- b\* no depende del brillo (eso va en L\*), así que las fotos oscuras afectan poco a la segmentación. Se comprueba en ADR-05.

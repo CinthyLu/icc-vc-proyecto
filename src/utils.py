@@ -6,7 +6,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 DATA, FIG = RAIZ / 'data', RAIZ / 'figuras'
 
 LADO = 512
-CANAL = 'S'
+CANAL = 'b'
 
 
 def leer(ruta, lado=None):
@@ -28,9 +28,15 @@ def canal(img, nombre=CANAL):
     return cv2.cvtColor(img, espacio)[..., i]
 
 
+def otsu(x):
+    """Umbral de Otsu; si el fondo (filas del borde) queda blanco, se invierte para que la fruta sea blanca."""
+    _, m = cv2.threshold(x, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return 255 - m if m[[0, -1]].mean() > 127 else m
+
+
 def preprocesar(img):
-    """Corrección de luz y ruido de ADR-05."""
-    return cv2.medianBlur(img, 3)
+    """ADR-05: sin corrección de luz ni filtro de ruido."""
+    return img
 
 
 def mostrar(imgs, titulos, archivo=None, columnas=None):
