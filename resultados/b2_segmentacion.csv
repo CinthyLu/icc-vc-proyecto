@@ -1,0 +1,9 @@
+mascara,kernel,metodo,dice,iou,ms,error_conteo,decision
+100/200,5,componentes,0.368,0.255,10.003,1.944,rechazada
+50/150,5,componentes,0.425,0.289,7.095,1.722,rechazada
+Otsu,3,componentes,0.643,0.504,7.052,1.611,rechazada
+Otsu,3,watershed,0.643,0.504,9.406,5.167,rechazada
+Otsu,5,componentes,0.649,0.512,4.143,1.5,rechazada
+Otsu,5,watershed,0.649,0.512,8.543,4.833,rechazada
+Otsu,7,componentes,0.656,0.52,3.691,1.333,aprobada
+Otsu,7,watershed,0.656,0.52,7.741,4.5,rechazada
