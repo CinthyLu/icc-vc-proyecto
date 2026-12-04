@@ -1,5 +1,4 @@
-fruta,limpias,train_real,val,test,train_aug
-mango,65,45,10,10,100
-manzana,25,17,4,4,100
-banano,24,17,3,4,100
-Total,114,79,17,18,300
+fruta,test,train,val,aumentadas,por_foto,total
+banano,4,17,3,76,4.5,100
+mango,10,45,9,36,0.8,100
+manzana,4,20,4,72,3.6,100
