@@ -1,9 +1,12 @@
-"""Funciones compartidas por todos los cuadernos."""
+"""Funciones y configuración compartidas por todos los cuadernos."""
 from pathlib import Path
 import cv2, numpy as np, matplotlib.pyplot as plt
 
 RAIZ = Path(__file__).resolve().parents[1]
 DATA, FIG = RAIZ / 'data', RAIZ / 'figuras'
+
+LADO = 512
+CANAL = 'S'
 
 
 def leer(ruta, lado=None):
@@ -14,6 +17,20 @@ def leer(ruta, lado=None):
         if escala < 1:
             img = cv2.resize(img, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
     return img
+
+
+def canal(img, nombre=CANAL):
+    """Devuelve el canal gris, H o S (HSV), a o b (Lab)."""
+    if nombre == 'gris':
+        return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    espacio, i = {'H': (cv2.COLOR_BGR2HSV, 0), 'S': (cv2.COLOR_BGR2HSV, 1),
+                  'a': (cv2.COLOR_BGR2LAB, 1), 'b': (cv2.COLOR_BGR2LAB, 2)}[nombre]
+    return cv2.cvtColor(img, espacio)[..., i]
+
+
+def preprocesar(img):
+    """Corrección de luz y ruido de ADR-05."""
+    return cv2.medianBlur(img, 3)
 
 
 def mostrar(imgs, titulos, archivo=None, columnas=None):

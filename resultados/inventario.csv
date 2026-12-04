@@ -1,5 +1,5 @@
-﻿fruta,esperado,encontrado,diferencia
-mango,56,64,8
-manzana,18,9,-9
-banano,14,19,5
-desconocida,0,0,0
+fruta,conservar,corregir luz,descartar: borrosa,descartar: duplicada,descartar: saturada,total
+banano,21,3,0,0,0,24
+mango,43,21,0,0,3,67
+manzana,21,7,1,1,0,30
+total,85,31,1,1,3,121

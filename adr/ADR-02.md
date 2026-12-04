@@ -1,60 +1,51 @@
-# ADR-02 — A1 — Control de calidad, duplicados y criterios de limpieza
+# ADR-02 · A1 · Control de calidad
 
-**Responsable:** Sebastián Alvarado  
-**Fecha:** 2026-12-02  
-**Estado:** Aceptada
+**Responsable:** Sebastián Alvarado
+**Estado:** aceptada
 
 ## Contexto
 
-El SPIKE exige evaluar la calidad sin referencia del conjunto de imágenes (nitidez por varianza del Laplaciano, brillo por media del canal $V$ en HSV, contraste, ruido estimado $\sigma$, porcentaje de píxeles quemados $\ge 250$ y dominante de color), detectar duplicados exactos mediante hash MD5, definir umbrales de descarte por fuente y generar tanto `resultados/calidad.csv` como la comparativa visual de las 6 peores imágenes (`figuras/a1/peores_6.png`).
+Las fotos se tomaron con distintos celulares y en distintos supermercados. Algunas están oscuras, otras saturadas por la luz y una está repetida. Hay que decidir qué foto se conserva, cuál se corrige y cuál se descarta, sin revisarlas una por una.
 
-Dado que el dataset es pequeño (92 fotos reales en percha) y captura variaciones reales de iluminación, aplicar descartes automáticos agresivos podría eliminar variabilidad útil o reducir aún más las clases minoritarias.
+## Opciones
 
-## Opciones evaluadas
-
-1. Fijar umbrales numéricos absolutos y eliminar automáticamente toda imagen fuera de rango.
-2. Calcular umbrales estadísticos relativos por fuente (percentiles) para emitir alertas de revisión visual, reservando el descarte automático únicamente para duplicados exactos MD5 o archivos corruptos.
-3. No aplicar filtros de calidad ni documentar casos extremos.
-
-## Decisión
-
-Se adopta la **opción 2**:
-- **Descarte automático:** únicamente archivos ilegibles o duplicados exactos por MD5.
-- **Umbrales de alerta por fuente (`propio`):** definidos por percentiles de la distribución real ($p_{10}$ en nitidez, $p_{90}$ en ruido, $p_{05}$ y $p_{95}$ en brillo, y $p_{95}$ en píxeles quemados) para revisión visual antes de descartar, priorizando corregir subexposición en la Fase B1 (ADR-05) cuando la fruta siga siendo segmentable y descartando solo sobreexposición severa sin detalle recuperable.
+| Opción | Decisión | Por qué |
+|---|---|---|
+| Sin control de calidad | Rechazada | Entrarían fotos saturadas y duplicadas que bajan el Dice y engañan la evaluación |
+| Umbrales por percentil y revisión manual | Rechazada | Un percentil siempre marca el mismo porcentaje de fotos aunque todas estén bien; dejaba 24 fotos para revisar a mano |
+| Reglas fijas con significado físico y decisión automática | Aprobada | Cada umbral se explica por lo que le pasa a la imagen y no depende de una persona |
 
 ## Evidencia
 
-### 1. Duplicados exactos (MD5)
-- En `resultados/duplicados_md5.csv` se registraron **0 duplicados exactos** entre las 92 imágenes del núcleo.
+`notebooks/a1_calidad.ipynb` · `resultados/calidad.csv` · `figuras/a1/decisiones.png`
 
-### 2. Distribución de métricas sin referencia (`resultados/calidad.csv`, $n = 92$)
+Métricas a 512 px (121 fotos):
 
-| Métrica | Media | Mediana ($p_{50}$) | Desv. Est. | Mínimo | Máximo |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Nitidez (var. Laplaciano) | 151.41 | 100.82 | 139.31 | 8.66 | 612.80 |
-| Brillo (media canal $V$) | 135.75 | 144.42 | 46.23 | 46.82 | 242.87 |
-| Contraste (std gris) | 50.59 | 51.45 | 12.94 | 29.69 | 74.96 |
-| Ruido estimado ($\sigma$) | 1.25 | 1.30 | 0.57 | 0.00 | 2.97 |
-| Píxeles quemados ($\ge 250$, %) | 6.92% | 1.18% | 15.57% | 0.00% | 79.95% |
-| Píxeles oscuros (%) | 1.04% | 0.03% | 2.04% | 0.00% | 13.22% |
-| Tono dominante ($H$) | 40.60 | 22.50 | 39.54 | 10.00 | 110.00 |
+| Métrica | Mediana | Máximo |
+|---|---:|---:|
+| Brillo (media de V) | 140 | 243 |
+| Quemados (V ≥ 250) | 0,6 % | 79 % |
+| Ruido gaussiano (σ) | 3,0 | 4,5 |
+| Sal y pimienta | 0 % | 0,02 % |
 
-### 3. Umbrales definidos para la fuente `propio` (`resultados/umbrales_por_fuente.csv`)
+- Los quemados tienen un salto claro: 3 fotos entre 76 % y 79 % y la siguiente en 30 %.
+- El detector de sal y pimienta marca 2,4 % en una foto con 4 % de ruido artificial y 0 % en las fotos reales.
 
-| Parámetro | Criterio | Valor umbral (`propio`, $n=92$) |
-| :--- | :--- | :---: |
-| Nitidez mínima | Percentil 10 (`nitidez_p10_min`) | 36.45 |
-| Ruido máximo | Percentil 90 (`ruido_p90_max`) | 1.84 |
-| Brillo mínimo | Percentil 5 (`brillo_p05_min`) | 77.27 |
-| Brillo máximo | Percentil 95 (`brillo_p95_max`) | 183.80 |
-| Píxeles quemados máx. | Percentil 95 (`quemados_p95_max`) | 31.52% |
+## Decisión
 
-### 4. Hallazgos clave y revisión visual (`figuras/a1/peores_6.png`)
-- **Sobreexposición severa:** existen tomas con hasta 79.95% de píxeles quemados y brillo máximo de 242.87 (visibles en las tomas sobreexpuestas de mango), donde se pierde información de textura y color; son las principales candidatas a descarte tras revisión visual.
-- **Baja iluminación:** el percentil 25 de brillo se ubica en 85.57 (con mínimo de 46.82), lo que confirma la pertinencia de evaluar corrección fotométrica (Gamma/CLAHE para $V < 100$) en la Fase B1 (ADR-05) en lugar de descartar estas fotos.
-- **Ruido bajo:** el ruido estimado permanece controlado ($\sigma \le 2.97$, $p_{90} = 1.84$).
+| Regla | Decisión | Fotos |
+|---|---|---:|
+| MD5 repetido | Descartar | 1 |
+| Quemados > 50 % | Descartar | 3 |
+| Nitidez < 1/5 de la mediana de su fruta | Descartar | 1 |
+| Sal y pimienta > 0,5 % | Filtrar con mediana | 0 |
+| Brillo V < 100 | Corregir luz | 31 |
+| Ninguna | Conservar | 85 |
+
+Quedan **116 fotos**: banano 24, mango 64 y manzana 28.
 
 ## Consecuencias
 
-- **Fase A2 (Daniel):** puede consumir `resultados/calidad.csv` para excluir únicamente los casos severamente quemados confirmados visualmente y dividir el resto de fotos limpias en 70/15/15.
-- **Fase B1 (Fernando):** dispone de evidencia cuantitativa de que más del 25% del dataset presenta brillo $V < 100$, justificando directamente los experimentos de corrección de luz.
+- ADR-05: el 26 % de las fotos tiene V < 100, así que la corrección de luz sí se necesita, pero solo en esas fotos.
+- ADR-05: el ruido es bajo y no hay sal y pimienta, así que el filtro de ruido debe ser suave o ninguno.
+- ADR-07: la división 70/15/15 se hace con las 116 fotos válidas.
