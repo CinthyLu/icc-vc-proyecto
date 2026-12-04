@@ -1,5 +1,5 @@
 opcion,dice,ms,ssim,decision
-ninguna,0.533,1.054,1.0,aprobada
-gamma,0.52,1.687,0.981,rechazada
-global,0.526,1.646,0.955,rechazada
-CLAHE,0.514,2.028,0.973,rechazada
+ninguna,0.533,4.15,1.0,aprobada
+gamma,0.52,7.771,0.978,rechazada
+global,0.526,6.975,0.947,rechazada
+CLAHE,0.514,8.26,0.967,rechazada

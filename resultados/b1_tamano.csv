@@ -1,4 +1,4 @@
 opcion,dice,ms,diametro_fruta,decision
-256,0.409,0.202,20.2,rechazada
-512,0.406,0.498,39.4,aprobada
-768,0.402,1.077,58.2,rechazada
+256,0.409,1.201,20.2,rechazada
+512,0.406,5.995,39.4,aprobada
+768,0.402,10.109,58.2,rechazada
